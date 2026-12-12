@@ -232,8 +232,8 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                 )
             }
             SwitchRow("Clear Recents after cleaning", cfg.clearRecents) { v -> vm.update { clearRecents = v } }
-            Text("On a rooted device or one with a separate Recents app (some TV boxes), Nova Clean resets it directly " +
-                "and this permission isn't needed. It's only the fallback for devices without that.",
+            Text("On a rooted device (or with Shizuku), Nova Clean clears the Recents list directly and this " +
+                "permission isn't needed. It's only the fallback for devices without root or Shizuku.",
                 color = Grey, fontSize = 11.sp, modifier = Modifier.padding(bottom = 4.dp))
             if (cfg.clearRecents && !p.recents) {
                 Text("Fallback not granted yet. Tap Nova Clean Recents above, find Nova Clean Recents in the list, and turn it on.",

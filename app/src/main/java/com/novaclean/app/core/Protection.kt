@@ -78,7 +78,7 @@ class Protection(
     /** Extra lock for system apps: anything that looks like a core component can never be closed. */
     fun coreSystemReason(pkg: String, system: Boolean): String? =
         if (matchesHardPrefix(pkg)) "Core Android / Google (locked)"
-        else if (isRecentsRenderer(pkg, system)) "Recents screen (reset automatically, not closed)"
+        else if (isRecentsRenderer(pkg, system)) "Recents screen renderer (left running, never closed)"
         else if (system && coreWords.any { pkg.lowercase().contains(it) }) "Core system component (locked)"
         else null
 
