@@ -176,13 +176,10 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Lets the user try Nova Clean Recents by itself, without running a full clean. */
     fun testRecents() {
-        if (!com.novaclean.app.core.RecentsService.isEnabled(app)) {
-            _ui.update { it.copy(recentsTestMsg = "Not granted yet. Tap Nova Clean Recents above and turn it on first.") }
-            return
-        }
         viewModelScope.launch {
-            _ui.update { it.copy(recentsTesting = true, recentsTestMsg = "Opening Recents...") }
-            val msg = com.novaclean.app.core.RecentsService.clearRecents(app)
+            _ui.update { it.copy(recentsTesting = true, recentsTestMsg = "Clearing Recents...") }
+            val shell = engines.bestShell()
+            val msg = com.novaclean.app.core.RecentsService.clearRecents(app, shell)
             _ui.update { it.copy(recentsTesting = false, recentsTestMsg = msg) }
         }
     }
@@ -344,9 +341,9 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             CrashLog.guard(app, "background-kill ${a.pkg}") { engines.basic.forceStop(a.pkg) }
         }
         val closed = sel.map { it.pkg }.toSet()
+        val shell = engines.bestShell()
         var cacheNote = ""
         if (prefs.cleanCaches) {
-            val shell = engines.bestShell()
             if (shell == null) {
                 cacheNote = " Cache clean for all apps needs Shizuku or root."
             } else {
@@ -357,12 +354,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         }
         var recentsNote = ""
         if (prefs.clearRecents) {
-            if (!com.novaclean.app.core.RecentsService.isEnabled(app)) {
-                recentsNote = " Clear Recents is on but not granted (Settings -> 4)."
-            } else {
-                _ui.update { it.copy(busy = "Clearing Recents...") }
-                recentsNote = " " + com.novaclean.app.core.RecentsService.clearRecents(app)
-            }
+            _ui.update { it.copy(busy = "Clearing Recents...") }
+            recentsNote = " " + com.novaclean.app.core.RecentsService.clearRecents(app, shell)
         }
         _ui.update { st ->
             st.copy(

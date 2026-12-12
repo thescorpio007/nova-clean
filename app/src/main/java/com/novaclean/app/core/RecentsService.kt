@@ -5,6 +5,7 @@ import android.content.Context
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.novaclean.app.engine.Engine
 import kotlinx.coroutines.delay
 
 /**
@@ -117,12 +118,52 @@ class RecentsService : AccessibilityService() {
             false
         }
 
+        /** Installed system packages that look like a standalone Recents-screen renderer
+         *  (see Protection.isRecentsRenderer). Normally at most one exists on a device. */
+        private fun findRecentsRendererPkgs(ctx: Context): List<String> = try {
+            ctx.packageManager.getInstalledApplications(0).filter { ai ->
+                Protection.isRecentsRenderer(ai.packageName, Protection.isPureSystemApp(ai))
+            }.map { it.packageName }
+        } catch (e: Exception) {
+            emptyList()
+        }
+
         /**
-         * Opens Recents and clears it: tries a single "Clear all" button first, and falls back to
-         * dismissing every card one by one when there isn't one (common on TV launchers).
-         * Returns a short result message.
+         * Resets Recents with root/Shizuku's `pm clear` on a dedicated Recents-renderer app, when
+         * this device has one (some TV boxes, e.g. Ugoos, split Recents out as its own app). This
+         * needs no navigation and no accessibility permission. Returns null (never a failure
+         * message) when there is no shell engine or no such app, so the caller falls back to the
+         * accessibility method; a non-null result always means success.
          */
-        suspend fun clearRecents(ctx: Context): String {
+        private suspend fun resetViaShell(ctx: Context, shell: Engine?): String? {
+            if (shell == null) return null
+            val pkgs = findRecentsRendererPkgs(ctx)
+            if (pkgs.isEmpty()) return null
+            var ok = 0
+            for (pkg in pkgs) {
+                if (CrashLog.guard(ctx, "pm clear $pkg") { shell.clearAppData(pkg) } == true) ok++
+            }
+            return if (ok > 0) "Recents reset (cleared $ok app${if (ok == 1) "" else "s"} using ${shell.title})." else null
+        }
+
+        /**
+         * Clears Recents using the best method available: root/Shizuku `pm clear` on a dedicated
+         * Recents-renderer app when this device has one (fast, no navigation, no accessibility
+         * permission needed), otherwise opening Recents and tapping/dismissing cards via the Nova
+         * Clean Recents accessibility service. Returns a short result message either way.
+         */
+        suspend fun clearRecents(ctx: Context, shell: Engine? = null): String {
+            resetViaShell(ctx, shell)?.let { return it }
+            if (!isEnabled(ctx)) return "Clear Recents is on but the accessibility permission isn't granted (Settings -> 4)."
+            return clearViaAccessibility(ctx)
+        }
+
+        /**
+         * Opens Recents and clears it via the accessibility service: tries a single "Clear all"
+         * button first, and falls back to dismissing every card one by one when there isn't one
+         * (common on TV launchers). Returns a short result message.
+         */
+        private suspend fun clearViaAccessibility(ctx: Context): String {
             val svc = instance ?: return "Nova Clean Recents is not enabled."
             return try {
                 CrashLog.guard(ctx, "clear recents") {

@@ -177,7 +177,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                         Text(if (a.unlocked) "Unprotected by you" else "🔒 ${a.protectedReason}", color = if (a.unlocked) Amber else Grey, fontSize = 11.sp)
                     }
                     if (a.unlocked) TextButton(onClick = { vm.protect(a.pkg) }) { Text("Protect") }
-                    else if (a.pkg != "com.novaclean.app") TextButton(onClick = { unprotectAsk = a }) { Text("Unprotect") }
+                    else if (a.pkg != "com.novaclean.app" && !a.isRecentsRenderer) TextButton(onClick = { unprotectAsk = a }) { Text("Unprotect") }
                 }
             }
             cfg.protectedPkgs.filter { p -> ui.apps.none { it.pkg == p } }.forEach { pkg ->
@@ -232,8 +232,11 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                 )
             }
             SwitchRow("Clear Recents after cleaning", cfg.clearRecents) { v -> vm.update { clearRecents = v } }
+            Text("On a rooted device or one with a separate Recents app (some TV boxes), Nova Clean resets it directly " +
+                "and this permission isn't needed. It's only the fallback for devices without that.",
+                color = Grey, fontSize = 11.sp, modifier = Modifier.padding(bottom = 4.dp))
             if (cfg.clearRecents && !p.recents) {
-                Text("Not granted yet. Tap Nova Clean Recents above, find Nova Clean Recents in the list, and turn it on.",
+                Text("Fallback not granted yet. Tap Nova Clean Recents above, find Nova Clean Recents in the list, and turn it on.",
                     color = Amber, fontSize = 11.sp, modifier = Modifier.padding(bottom = 4.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {

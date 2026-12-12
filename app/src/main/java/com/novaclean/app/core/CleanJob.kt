@@ -92,12 +92,8 @@ class CleanJob(private val ctx: Context) {
         }
 
         if (prefs.clearRecents) {
-            if (!RecentsService.isEnabled(ctx)) {
-                notes += "Clear Recents is on but the accessibility permission isn't granted (Settings -> 4)."
-            } else {
-                onStep("Clearing Recents...")
-                notes += RecentsService.clearRecents(ctx)
-            }
+            onStep("Clearing Recents...")
+            notes += RecentsService.clearRecents(ctx, shell)
         }
 
         val result = Result(closed, cands, caches, engine.title, notes)

@@ -170,6 +170,6 @@ private fun AppRow(a: AppEntry, onToggle: () -> Unit, onProtect: () -> Unit, onU
             if (a.unlocked) Text("Unprotected by you", color = Amber, fontSize = 11.sp)
         }
         if (!a.isProtected) TextButton(onClick = onProtect) { Text("Protect") }
-        else if (a.pkg != "com.novaclean.app") TextButton(onClick = onUnprotect) { Text("Unprotect") }
+        else if (a.pkg != "com.novaclean.app" && !a.isRecentsRenderer) TextButton(onClick = onUnprotect) { Text("Unprotect") }
     }
 }

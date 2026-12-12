@@ -18,6 +18,9 @@ interface Engine {
     suspend fun status(): EngineStatus
     suspend fun forceStop(pkg: String): Boolean
     suspend fun trimCaches(): Boolean = false
+    /** Wipes an app's own stored data (pm clear). Used only for a dedicated Recents-renderer app
+     *  on devices that have one, never on a user's own apps. */
+    suspend fun clearAppData(pkg: String): Boolean = false
     /** Packages that currently have a live process, or null if this engine cannot tell. */
     suspend fun runningPackages(): Set<String>? = null
     suspend fun foregroundServicePackages(): Set<String> = emptySet()
@@ -44,6 +47,9 @@ abstract class ShellEngine : Engine {
 
     // Frees cache of ALL apps in one go (Android 6+).
     override suspend fun trimCaches(): Boolean = exec("pm trim-caches 999G").ok
+
+    override suspend fun clearAppData(pkg: String): Boolean =
+        isSafePkg(pkg) && exec("pm clear $pkg").ok
 
     override suspend fun runningPackages(): Set<String>? {
         // Android 8+: "ps -A -o NAME"; Android 7 falls back to plain "ps" (name = last column)

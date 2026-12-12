@@ -77,3 +77,5 @@ The workflow refuses to publish an APK when `KEYSTORE_BASE64` is missing.
 - 2.0: Nova Clean Recents no longer leaves the app after a failed tap, detects more Clear all layouts (icon-only buttons, more labels, retries once), and Settings -> 4 has a Test Clear Recents now button.
 
 - 2.0: Clear Recents now also dismisses each app card individually when there is no single Clear all button (TV launchers), instead of giving up.
+
+- 2.0: Settings sections are now numbered and collapsible (tap a section to expand/collapse it). On rooted devices or boxes with a separate Recents app (e.g. some Ugoos boxes), Clear Recents now resets it directly with `pm clear` — faster, no screen navigation, and no accessibility permission needed; the old tap/dismiss method stays as a fallback for devices without a separate Recents app. That Recents app is kept locked from force-stop and from Unprotect, and is reset rather than offered as a closable row.

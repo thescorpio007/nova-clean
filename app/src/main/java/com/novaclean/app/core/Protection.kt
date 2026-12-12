@@ -60,9 +60,7 @@ class Protection(
     private fun matchesHardPrefix(pkg: String) =
         hardPrefixes.any { pkg == it || pkg.startsWith("$it.") }
 
-    private fun isPureSystem(ai: ApplicationInfo) =
-        (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
-            (ai.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+    private fun isPureSystem(ai: ApplicationInfo) = isPureSystemApp(ai)
 
     /** True = do not even show this app in the list (core Android / vendor system). */
     fun isHidden(pkg: String, ai: ApplicationInfo, exploreSystem: Boolean = false): Boolean =
@@ -80,6 +78,7 @@ class Protection(
     /** Extra lock for system apps: anything that looks like a core component can never be closed. */
     fun coreSystemReason(pkg: String, system: Boolean): String? =
         if (matchesHardPrefix(pkg)) "Core Android / Google (locked)"
+        else if (isRecentsRenderer(pkg, system)) "Recents screen (reset automatically, not closed)"
         else if (system && coreWords.any { pkg.lowercase().contains(it) }) "Core system component (locked)"
         else null
 
@@ -97,5 +96,28 @@ class Protection(
             ?.any { it.permission == "android.permission.BIND_VPN_SERVICE" } == true
     } catch (e: Exception) {
         false
+    }
+
+    companion object {
+        fun isPureSystemApp(ai: ApplicationInfo): Boolean =
+            (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
+                (ai.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+
+        /** Packages a Recents-reset feature must never wipe, even if their name would otherwise
+         *  match — clearing core SystemUI's own data disrupts far more than just Recents. */
+        private val recentsResetExclusions = setOf("com.android.systemui")
+
+        /**
+         * True if this system package looks like a standalone "Recents" screen renderer — some TV
+         * boxes (e.g. Ugoos, seen as com.android.systemui.recents.horizontal) ship Recents as its
+         * own app rather than folding it into core SystemUI or the launcher. Deliberately excludes
+         * core com.android.systemui itself.
+         */
+        fun isRecentsRenderer(pkg: String, system: Boolean): Boolean {
+            if (!system) return false
+            val p = pkg.lowercase()
+            if (p in recentsResetExclusions) return false
+            return p.contains("recents")
+        }
     }
 }

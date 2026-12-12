@@ -49,14 +49,16 @@ class AppScanner(private val ctx: Context) {
 
             val lu = used[pkg]
             val sys = prot.isSystem(ai)
+            val recentsRenderer = Protection.isRecentsRenderer(pkg, sys)
             val candidate = when {
                 running != null -> pkg in running
                 used.isNotEmpty() -> lu != null && lu > 0 && now - lu < DAY
                 else -> !sys
             }
-            if (!candidate) continue
+            if (!candidate && !recentsRenderer) continue
 
-            val isUnlocked = pkg in unlocked && pkg != ctx.packageName
+            // Never unlockable: it is reset by the dedicated Recents feature, not force-stopped.
+            val isUnlocked = pkg in unlocked && pkg != ctx.packageName && !recentsRenderer
             out += AppEntry(
                 pkg = pkg,
                 label = pm.getApplicationLabel(ai).toString(),
@@ -66,6 +68,7 @@ class AppScanner(private val ctx: Context) {
                 system = sys,
                 unlocked = isUnlocked,
                 note = if (prot.isVpn(pkg)) "VPN app: closing it disconnects the VPN. You decide." else "",
+                isRecentsRenderer = recentsRenderer,
             )
         }
         return out.sortedWith(

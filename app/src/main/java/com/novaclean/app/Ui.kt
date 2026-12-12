@@ -41,11 +41,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -61,14 +66,24 @@ internal val Red = Color(0xFFFF6B6B)
 internal val Grey = Color(0xFF8FA3BF)
 
 @Composable
-internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, startExpanded: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    var expanded by rememberSaveable(title) { mutableStateOf(startExpanded) }
     Column(
         Modifier.fillMaxWidth().padding(vertical = 6.dp)
             .background(CardBg, RoundedCornerShape(12.dp)).padding(12.dp)
     ) {
-        Text(title, color = Mint, fontWeight = FontWeight.Bold, fontSize = 15.sp,
-            modifier = Modifier.padding(bottom = 6.dp))
-        content()
+        Row(
+            Modifier.fillMaxWidth().clickable { expanded = !expanded },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(if (expanded) "▾" else "▸", color = Mint, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                modifier = Modifier.padding(end = 8.dp))
+            Text(title, color = Mint, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
+        if (expanded) {
+            Spacer(Modifier.height(6.dp))
+            content()
+        }
     }
 }
 
